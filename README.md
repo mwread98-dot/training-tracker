@@ -40,19 +40,20 @@ npm run dev
 Open the local URL it prints. You'll see a sign-up/sign-in screen (Cognito
 handles email verification for you).
 
-## 3. Make yourself the coach
+## 3. Coach and athlete signup
 
-New sign-ups land with no role until you assign one — this is intentional,
-so randoms can't self-promote to coach.
+If you're already in the **Coaches** group, your account needs no changes.
+Share the app link with athletes. Anyone who signs up and verifies their email
+joins **Athletes** and gets a profile on your roster. The dashboard checks
+for new athletes every 20 seconds. Only the coach can see the whole roster.
 
-1. Sign up through the app with your own email.
-2. Go to the **AWS Console → Cognito → User pools → (your pool) → Groups → Coaches → Add user** and add yourself.
-3. Refresh the app — you should now see the coach dashboard.
+You can still use **+ Add** to plan workouts before someone signs up. Use the
+email they'll verify. Signup links the existing profile and preserves its
+name, notes, goal race and workouts.
 
-Repeat the group step for each athlete (add them to **Athletes** instead),
-after they sign up. Also add them as a Profile from inside the coach
-dashboard ("+ Add" under Athletes) using the **exact same email** they sign
-up with — that's how the app links their login to their training data.
+For a new environment, sign up with your coach email and add that user to
+**Coaches** in the Cognito user pool before entering the verification code.
+Then verify your email and sign in. The signup trigger skips coach accounts.
 
 ## 4. Deploy it for real (hosting + a stable URL)
 
@@ -86,6 +87,7 @@ that week.
 ```
 amplify/
   auth/resource.ts     — Cognito setup (groups, login method)
+  auth/post-confirmation/ — adds verified signups to the athlete roster and group
   data/resource.ts     — Data models (Profile, Workout) + permissions
   backend.ts           — wires auth + data together
   functions/
@@ -109,10 +111,12 @@ src/
   errors, check the current syntax at
   [docs.amplify.aws → per-user/per-owner data access](https://docs.amplify.aws/react/build-a-backend/data/customize-authz/per-user-per-owner-data-access/)
   and adjust that one rule.
-- **Athlete signs in but sees "Almost there"**: they haven't been added to
-  the Athletes group in Cognito yet (step 3 above).
-- **Athlete sees an empty calendar**: their Cognito login email and the
-  email on their Profile (added by the coach) must match exactly.
+- **Athlete can't open their calendar** — sign out and back in to refresh
+  the session. Check the post-confirmation Lambda logs if setup failed.
+  The trigger runs on new signup confirmations. It skips password resets
+  and doesn't change accounts confirmed before deployment.
+- **Athlete sees an empty calendar** — if you planned workouts in advance,
+  check that you used the same email the athlete verified.
 
 ## 8. Phase 2 ideas: Strava integration
 

@@ -55,11 +55,10 @@ function RoleRouter() {
   if (role === "unassigned") {
     return (
       <div className="empty-state">
-        <h2 style={{ marginBottom: 8 }}>Almost there</h2>
+        <h2 style={{ marginBottom: 8 }}>We couldn’t load your account</h2>
         <p>
-          Your account isn't linked to a coach or athlete role yet. Ask your
-          coach to add you in the Cognito console (Groups → Athletes), or if
-          this is your coach account, add yourself to the Coaches group.
+          Sign out and sign in again. If you still can’t see your calendar,
+          contact your coach.
         </p>
       </div>
     );
@@ -68,9 +67,25 @@ function RoleRouter() {
   return role === "coach" ? <CoachDashboard /> : <AthleteCalendar />;
 }
 
+function SignUpHeader() {
+  return (
+    <p className="signup-note">
+      When you verify your email, your name and email will appear on your coach’s roster.
+    </p>
+  );
+}
+
 export default function App() {
   return (
-    <Authenticator>
+    <Authenticator
+      components={{ SignUp: { Header: SignUpHeader } }}
+      signUpAttributes={["name"]}
+      formFields={{
+        signUp: {
+          name: { order: 1, label: "Name (optional)", placeholder: "Enter your name", isRequired: false },
+        },
+      }}
+    >
       <Shell>
         <RoleRouter />
       </Shell>

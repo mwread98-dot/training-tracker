@@ -1,18 +1,14 @@
 import { defineAuth } from "@aws-amplify/backend";
+import { postConfirmation } from "./post-confirmation/resource";
 
-/**
- * Cognito-backed auth.
- * - Sign in with email + password.
- * - Two groups: "Coaches" and "Athletes".
- *
- * New users self-register (see src/components/Auth flow), but they land in
- * NO group until you manually add them. Do this once per person in the
- * AWS Console: Cognito > your user pool > Groups > Coaches/Athletes > Add user.
- * (Phase 2 idea: automate this with a post-confirmation Lambda trigger.)
- */
+// Only an administrator can designate the coach. Self-signups are athletes.
 export const auth = defineAuth({
   loginWith: {
     email: true,
   },
   groups: ["Coaches", "Athletes"],
+  triggers: { postConfirmation },
+  access: (allow) => [
+    allow.resource(postConfirmation).to(["listGroupsForUser", "addUserToGroup"]),
+  ],
 });

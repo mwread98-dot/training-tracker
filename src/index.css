@@ -57,6 +57,12 @@ input, select, textarea {
   font-family: var(--font-body);
 }
 
+.signup-note {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
 .app-shell {
   max-width: 1080px;
   margin: 0 auto;
@@ -417,6 +423,7 @@ input, select, textarea {
 
 .athlete-list button {
   text-align: left;
+  overflow-wrap: anywhere;
   border: 1px solid transparent;
   background: none;
   border-radius: 8px;
@@ -424,6 +431,13 @@ input, select, textarea {
   font-size: 14px;
   color: var(--text);
   min-height: 40px;
+}
+
+.athlete-list small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .athlete-list button.active {
@@ -965,6 +979,7 @@ input, select, textarea {
 
   .athlete-list button {
     flex: 0 0 auto;
+    max-width: 100%;
   }
 }
 
