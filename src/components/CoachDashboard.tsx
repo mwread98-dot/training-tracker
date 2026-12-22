@@ -37,21 +37,28 @@ export default function CoachDashboard() {
   const [showAddAthlete, setShowAddAthlete] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
+  const [rosterError, setRosterError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formState, setFormState] = useState<
     { open: false } | { open: true; date: string; existing: Workout | null }
   >({ open: false });
   const [copiedWorkout, setCopiedWorkout] = useState<Workout | null>(null);
 
+  const rosterRequestId = useRef(0);
   const loadAthletes = useCallback(async () => {
-    const { data, errors } = await listAllPages<Profile>((options) => client.models.Profile.list(options));
-    if (errors?.length) {
-      console.error("Failed to load athletes", errors);
-      setError("Could not load athletes.");
-      return;
+    const requestId = ++rosterRequestId.current;
+    try {
+      const { data, errors } = await listAllPages<Profile>((options) => client.models.Profile.list(options));
+      if (requestId !== rosterRequestId.current) return;
+      if (errors?.length) throw errors;
+      setRosterError(false);
+      setAthletes(data);
+      setSelected((prev) => prev ?? data[0] ?? null);
+    } catch (err) {
+      if (requestId !== rosterRequestId.current) return;
+      console.error("Failed to load athletes", err);
+      setRosterError(true);
     }
-    setAthletes(data);
-    setSelected((prev) => prev ?? data[0] ?? null);
   }, []);
 
   // Guards against the 20s poll and a post-save reload resolving out of order —
@@ -75,6 +82,8 @@ export default function CoachDashboard() {
 
   useEffect(() => {
     loadAthletes();
+    const interval = setInterval(loadAthletes, POLL_MS);
+    return () => clearInterval(interval);
   }, [loadAthletes]);
 
   useEffect(() => {
@@ -341,15 +350,15 @@ export default function CoachDashboard() {
             + Add
           </button>
         </div>
-        {error && (
+        {(error || rosterError) && (
           <p style={{ fontSize: 13, color: "#b42318", marginBottom: 12 }}>
-            {error}
+            {error ?? "Could not load athletes. Retrying automatically."}
           </p>
         )}
         <div className="athlete-list">
-          {athletes.length === 0 && (
+          {!rosterError && athletes.length === 0 && (
             <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
-              No athletes yet — add your first one.
+              Athletes appear here when they verify their email.
             </p>
           )}
           {athletes.map((a) => (
@@ -359,6 +368,7 @@ export default function CoachDashboard() {
               onClick={() => setSelected(a)}
             >
               {a.name}
+              {a.name !== a.email && <small>{a.email}</small>}
             </button>
           ))}
         </div>
@@ -419,7 +429,9 @@ export default function CoachDashboard() {
             />
           </div>
         ) : (
-          <div className="empty-state">Add an athlete to start planning their training.</div>
+          <div className="empty-state">
+            Share the app link with your athletes, or add someone now to plan ahead.
+          </div>
         )}
       </div>
 
@@ -443,7 +455,7 @@ export default function CoachDashboard() {
                 />
               </div>
               <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                They'll need to sign up with this exact email, and you'll need to add them to the "Athletes" group in Cognito once.
+                When they sign up with this email, they’ll automatically get access to the training you’ve planned.
               </p>
               <div className="modal-actions">
                 <div />

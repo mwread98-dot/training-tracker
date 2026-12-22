@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test": "tsx --test tests/signup.test.ts",
     "preview": "vite preview",
     "sandbox": "ampx sandbox"
   },
   "dependencies": {
     "@aws-amplify/ui-react": "^6.5.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1073.0",
     "@aws-sdk/client-dynamodb": "^3.600.0",
     "@aws-sdk/client-sqs": "^3.1073.0",
+    "@aws-sdk/client-ssm": "^3.1073.0",
     "@aws-sdk/lib-dynamodb": "^3.600.0",
     "aws-amplify": "^6.6.0",
     "react": "^18.3.1",
@@ -21,6 +24,7 @@
   "devDependencies": {
     "@aws-amplify/backend": "^1.4.0",
     "@aws-amplify/backend-cli": "^1.2.9",
+    "@types/aws-lambda": "^8.10.162",
     "@types/node": "^26.0.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

@@ -2,10 +2,13 @@ import { defineBackend } from "@aws-amplify/backend";
 import { Duration, Stack } from "aws-cdk-lib";
 import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
+import { Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { FunctionUrlAuthType } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import * as sqs from "aws-cdk-lib/aws-sqs";
+import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { auth } from "./auth/resource";
+import { postConfirmation } from "./auth/post-confirmation/resource";
 import { data } from "./data/resource";
 import { stravaCallback } from "./functions/strava-callback/resource";
 import { stravaSync } from "./functions/strava-sync/resource";
@@ -15,6 +18,7 @@ import { stravaDisconnect } from "./functions/strava-disconnect/resource";
 
 const backend = defineBackend({
   auth,
+  postConfirmation,
   data,
   stravaCallback,
   stravaSync,
@@ -67,6 +71,24 @@ syncLambda.addEventSource(
 // ─── 4. Give Lambdas DynamoDB Table Access ───────────────────────────────────
 const workoutTable = backend.data.resources.tables["Workout"];
 const tokenTable = backend.data.resources.tables["StravaToken"];
+
+// Data already depends on auth. Publish the table name and attach the policy
+// from the data stack so the Cognito trigger doesn't create a reverse dependency.
+const profileTable = backend.data.resources.tables["Profile"];
+const dataStack = Stack.of(profileTable);
+const profileTablePath = `/training-tracker/${backend.stack.stackName}/profile-table`;
+const profileTableParameter = new StringParameter(dataStack, "ProfileTableName", {
+  parameterName: profileTablePath,
+  stringValue: profileTable.tableName,
+});
+backend.postConfirmation.addEnvironment("PROFILE_TABLE_PARAMETER", profileTablePath);
+new Policy(dataStack, "CreateAthleteProfile", {
+  roles: [backend.postConfirmation.resources.lambda.role!],
+  statements: [
+    new PolicyStatement({ actions: ["ssm:GetParameter"], resources: [profileTableParameter.parameterArn] }),
+    new PolicyStatement({ actions: ["dynamodb:PutItem"], resources: [profileTable.tableArn] }),
+  ],
+});
 
 // strava-callback database wiring
 tokenTable.grantReadWriteData(backend.stravaCallback.resources.lambda);
