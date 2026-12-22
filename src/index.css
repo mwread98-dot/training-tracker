@@ -58,7 +58,7 @@ input, select, textarea {
 }
 
 .signup-note {
-  margin: 0 0 16px;
+  margin: 1.25rem var(--amplify-components-authenticator-form-padding, 2rem) 0;
   color: var(--text-muted);
   font-size: 14px;
 }
